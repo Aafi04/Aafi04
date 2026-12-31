@@ -1,0 +1,40 @@
+name: eyes
+
+on:
+  schedule:
+    - cron: '47 0 * * *' # once a day, so the last 365 days stay the last 365 days
+  issues:
+    types: [opened]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: eyes
+
+jobs:
+  look:
+    # Issues that aren't a hello don't wake it. (startsWith ignores case.)
+    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'h')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: node eye/notice.mjs
+      - run: node eye/look.mjs
+        continue-on-error: true # keep yesterday's eyes if GitHub's API is having a bad day
+      - run: node eye/draw.mjs
+      - name: Keep what changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add art eye/seen.json eye/noticed.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Look again'
+          git pull --rebase
+          git push
+      - run: node eye/notice.mjs reply
