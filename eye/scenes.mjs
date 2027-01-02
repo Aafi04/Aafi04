@@ -1,8 +1,7 @@
 // One lens per project. What you see in the pupil is what that project notices.
 // Scenes live in a circle of radius 100. The inside of a pupil is dark in both themes, so they need only one palette.
 import { n, rng, lerp, words, measure, outline, wrap, svg } from './kit.mjs';
-import { baked, irisDefs } from './iris.mjs';
-import { lid, crease, O } from './eyes.mjs';
+import { HUES, irisDefs, bezel, bezelDefs, shutter, shutterDefs } from './iris.mjs';
 
 const CORAL = '#ff7a66', GREEN = '#6fe0a8', GOLD = '#ffc45e', SKY = '#86cdf5';
 const MONO = 'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"';
@@ -15,7 +14,7 @@ function light() {
   const snow = Array.from({ length: 20 }, () => { const t = 6 + r() * 7; return `<circle class="snow" cx="${n(r() * 200 - 100)}" cy="-104" r="${n(.8 + r() * 1.5)}" style="animation-duration:${n(t)}s;animation-delay:-${n(r() * t)}s"/>`; }).join('');
   const css = `.lit{fill:url(#w);animation:lit 15s infinite}.sim{fill:#41647f}.sim2{fill:#2c4358}.sim3{fill:#41647f;animation:sim 15s infinite}.me{animation:lit 15s infinite}.halo{animation:lit 15s infinite}
 .arm{transform-origin:-11px 6px;animation:sip 5s ease-in-out infinite}.steam{animation:steam 2.6s ease-in-out infinite}.snow{animation:fall linear infinite}.knock{transform-origin:0 0;opacity:0;animation:knock 15s infinite}.knock.b{animation-delay:.35s}
-.ring{animation:ring 15s infinite}
+.edge,.top{animation:ring 15s infinite}
 ${kf('lit', [['0,49', 'opacity:1'], ['50,51', 'opacity:.15'], ['51.4', 'opacity:.7'], ['52,79', 'opacity:0'], ['80', 'opacity:.6'], ['81', 'opacity:.2'], ['82,100', 'opacity:1']])}
 ${kf('ring', [['0,50', 'opacity:1'], ['54,78', 'opacity:.42'], ['82,100', 'opacity:1']])}
 ${kf('sim', [['0,30', 'fill:#41647f'], ['32,100', 'fill:#22303f']])}
@@ -157,24 +156,17 @@ function real(still) {
 const LENS = { light, trace, patch, schema, air, real };
 
 const lens = (hue, scene) => ({
-  defs: `<radialGradient id="rs"><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></radialGradient><clipPath id="in"><circle r="98"/></clipPath>${scene.defs}`,
-  body: `<image class="ring" href="${baked(`ring-${hue}`)}" x="-140" y="-140" width="280" height="280"/><circle r="100" fill="#04070c"/>
-<g clip-path="url(#in)">${scene.body}<circle r="98.5" fill="url(#rs)"/></g><path transform="translate(-52 -62) rotate(-10) skewX(-6)" fill="#fff" fill-opacity=".13" d="M-13 -13h11.6v11.6h-11.6zM1.4 -13h11.6v11.6h-11.6zM-13 1.4h11.6v11.6h-11.6zM1.4 1.4h11.6v11.6h-11.6z"/>`,
+  defs: `<radialGradient id="rs"><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></radialGradient>${bezelDefs('L')}${scene.defs}`,
+  body: bezel('L', hue, `<g transform="scale(1.09)">${scene.body}<circle r="100" fill="url(#rs)"/></g>`, { edge: HUES[hue].lit }),
 });
 
-// The first project, retired. Its eye is shut, and old notices still drift past.
+// The first project, retired. Its shutter is closed, and old notices still drift past.
 function asleep() {
-  const curve = t => { // the closed lid, sampled, so the lashes sit on it
-    const p = [[-170, -8], [-104, 100], [60, 113.1], [166, 17]], u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
-    return [0, 1].map(i => p.reduce((s, q, j) => s + q[i] * k[j], 0));
-  };
-  let lashes = '';
-  for (let i = 0; i < 19; i++) { const t = .1 + i / 18 * .8, [x, y] = curve(t), lean = (t - .5) * 34, len = 19 + 9 * Math.sin(t * Math.PI); lashes += `M${n(x)} ${n(y)}q${n(lean * .25)} ${n(len * .7)} ${n(lean)} ${n(len)}`; }
-  const note = (x, y, d) => `<g class="note" style="animation-delay:-${d}s"><g transform="translate(${x} ${y}) rotate(${d * 3 - 14})"><rect x="-13" y="-16" width="26" height="32" rx="3" fill="none" style="stroke:var(--gold)" stroke-width="1.8"/><path d="M-7 -7H7M-7 0H7M-7 7H2" style="stroke:var(--gold)" stroke-width="1.8" stroke-linecap="round"/></g></g>`;
+  const note = (x, y, d) => `<g class="note" style="animation-delay:-${d}s"><g transform="translate(${x} ${y}) rotate(${d * 3 - 14})"><rect x="-13" y="-16" width="26" height="32" rx="3" fill="#0b1018" stroke="${GOLD}" stroke-width="1.8"/><path d="M-7 -7H7M-7 0H7M-7 7H2" stroke="${GOLD}" stroke-width="1.8" stroke-linecap="round"/></g></g>`;
   return {
-    css: `.breathe{animation:breathe 5s ease-in-out infinite}.note{opacity:0;animation:note 12s linear infinite}${kf('breathe', [['0,100', 'transform:none'], ['45', 'transform:translateY(3.5px)']])}${kf('note', [['0', 'opacity:0;transform:translateY(20px)'], ['25,45', 'opacity:.55'], ['75,100', 'opacity:0;transform:translateY(-46px)']])}`,
-    defs: `<linearGradient id="l" gradientUnits="userSpaceOnUse" x1="-170" x2="170"><stop style="stop-color:var(--gold)" stop-opacity=".25"/><stop offset=".3" style="stop-color:var(--gold)"/><stop offset=".7" style="stop-color:var(--gold)"/><stop offset="1" style="stop-color:var(--gold)" stop-opacity=".25"/></linearGradient>`,
-    body: `<g transform="scale(.84)">${note(-92, -52, 1)}${note(8, -84, 5)}${note(96, -46, 9)}<g class="breathe"><path d="${lid(1, 0)}" fill="url(#l)"/><path d="M${O(1)}C-104 100 60 113.1 166 17" fill="none" stroke="url(#l)" stroke-width="3" stroke-linecap="round"/><path d="${lashes}" fill="none" stroke="url(#l)" stroke-width="2.6" stroke-linecap="round"/><path d="${crease(1, 0)}" fill="none" stroke="url(#l)" stroke-opacity=".45" stroke-width="1.8" stroke-linecap="round"/></g></g>`,
+    css: `.breathe{animation:breathe 5s ease-in-out infinite}.note{opacity:0;animation:note 12s linear infinite}${kf('breathe', [['0,100', 'opacity:.35'], ['45', 'opacity:1']])}${kf('note', [['0', 'opacity:0;transform:translateY(20px)'], ['25,45', 'opacity:.8'], ['75,100', 'opacity:0;transform:translateY(-46px)']])}`,
+    defs: `${bezelDefs('L')}${shutterDefs('L')}<radialGradient id="dream" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(0 35) scale(96 26)"><stop stop-color="${GOLD}" stop-opacity=".5"/><stop offset="1" stop-color="${GOLD}" stop-opacity="0"/></radialGradient>`,
+    body: bezel('L', 'gold', `${shutter('L', 'gold', 0)}<g class="breathe"><rect x="-108" y="0" width="216" height="70" fill="url(#dream)"/></g>${note(-54, -22, 1)}${note(4, -44, 5)}${note(58, -18, 9)}`),
   };
 }
 
@@ -182,8 +174,8 @@ function asleep() {
 function hello(art, iris) {
   const css = `.fly{animation:fly 6s cubic-bezier(.3,0,.3,1) infinite}.land{transform-origin:-52px 34px;animation:land 6s infinite}
 ${kf('fly', [['0,8', 'transform:translate(-330px,-42px) scale(.6);opacity:0'], ['16', 'opacity:1'], ['46', 'transform:none;opacity:1'], ['60,100', 'transform:none;opacity:0']])}${kf('land', [['0,45', 'opacity:0;transform:scale(.2)'], ['48', 'opacity:.9'], ['64,100', 'opacity:0;transform:scale(1)']])}`;
-  return { css, defs: irisDefs('B', iris), body: `<g transform="scale(1.3)">${art}</g><g transform="translate(-52 -62) rotate(-10) skewX(-6)" fill="#fff4d6" fill-opacity=".92"><path d="M-17 -17h15v15h-15zM2 -17h15v15h-15zM-17 2h15v15h-15zM2 2h15v15h-15z"/></g>
-<circle class="land" cx="-52" cy="34" r="26" fill="none" stroke="#ffc343" stroke-width="3"/><path class="fly" d="M-52 26q2 6 8 8q-6 2 -8 8q-2 -6 -8 -8q6 -2 8 -8z" fill="#ffc343" stroke="#ffe6a8" stroke-width="1"/>` };
+  return { css, defs: irisDefs('B', iris) + bezelDefs('L'), body: bezel('L', iris, `<g transform="scale(1.36)">${art}</g>
+<circle class="land" cx="-52" cy="34" r="26" fill="none" stroke="#ffc343" stroke-width="3"/>`) + `<path class="fly" d="M-52 26q2 6 8 8q-6 2 -8 8q-2 -6 -8 -8q6 -2 8 -8z" fill="#ffc343" stroke="#ffe6a8" stroke-width="1"/>` };
 }
 
 // "Name says something." set as one sentence, with the name in colour.
@@ -226,5 +218,5 @@ export function panel(p, { small, still, art, first, final }) {
     if (!final) path += `<path class="path" d="${seg(cx, cy, mid, H, R, 0)}"/>`;
   }
   const css = `${inner}.path{fill:none;stroke:var(--path);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:.1 8.9;animation:path 1.1s linear infinite}${kf('path', [['100', 'stroke-dashoffset:-9']])}@media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
-  return svg(W, H, `${p.name} ${p.says}`, css, `<defs>${scene.defs}</defs>${path}<g transform="translate(${cx} ${cy}) scale(${k})">${scene.body}</g>${text}`);
+  return svg(W, H, `${p.name} ${p.says}`, css, `<defs>${scene.defs}</defs>${path}<g transform="translate(${cx} ${cy}) scale(${small ? .85 : 1.06})">${scene.body}</g>${text}`);
 }

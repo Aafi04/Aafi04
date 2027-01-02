@@ -64,8 +64,8 @@ export function wrap(s, size, w, width) {
 export const words = (s, x, y, size, w, cls) => `<path class="${cls}" d="${outline(s, x, y, size, w)}"/>`;
 
 // Colours for whatever sits directly on GitHub's page. An SVG in an <img> follows the page's own light or dark theme.
-export const THEME = `:root{--ink:#1f2328;--dim:#59636e;--gold:#a86200;--blue:#0a62a8;--path:#b9c2cc;--lid:#1f2328;--white:#f4f6f9;--white2:#c9d2dd;--glow:.13;--shade:.42}
-@media (prefers-color-scheme:dark){:root{--ink:#f0f6fc;--dim:#9198a1;--gold:#ffc45e;--blue:#86cdf5;--path:#3d4754;--lid:#93a1b3;--white:#2a3444;--white2:#111824;--glow:.24;--shade:.62}}
+export const THEME = `:root{--ink:#1f2328;--dim:#59636e;--gold:#a86200;--blue:#0a62a8;--path:#b9c2cc;--rim:#334155;--tick:#64748b}
+@media (prefers-color-scheme:dark){:root{--ink:#f0f6fc;--dim:#9198a1;--gold:#ffc45e;--blue:#86cdf5;--path:#3d4754;--rim:#475569;--tick:#94a3b8}}
 .ink{fill:var(--ink)}.dim{fill:var(--dim)}.gold{fill:var(--gold)}.blue{fill:var(--blue)}`;
 
 export const svg = (w, h, title, css, body) =>
